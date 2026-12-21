@@ -83,11 +83,13 @@ std::optional<int64_t> parse_rmc(const std::string &line) {
     const auto parsed = sentence_fields(line, "$GPRMC,");
     if (!parsed) return std::nullopt;
     const auto &fields = *parsed;
-    // Preserve the N32 no-fix RMC contract; this is a simulated clock/PPS experiment.
-    if (fields.size() != 12 || fields[1] != "V" || fields[2] != "" ||
+    // Match N32 simulated RMC contracts: active/simulator (A/S) and legacy no-fix (V/N).
+    const bool active_sim = fields.size() == 12 && fields[1] == "A" && fields[11] == "S";
+    const bool legacy_nofix = fields.size() == 12 && fields[1] == "V" && fields[11] == "N";
+    if ((!active_sim && !legacy_nofix) || fields[2] != "" ||
         fields[3] != "" || fields[4] != "" || fields[5] != "" ||
         fields[6] != "" || fields[7] != "" || fields[8].size() != 6 ||
-        fields[9] != "" || fields[10] != "" || fields[11] != "N") return std::nullopt;
+        fields[9] != "" || fields[10] != "") return std::nullopt;
     const int yy = number(fields[8], 4, 2);
     if (yy < 0) return std::nullopt;
     return utc_seconds(fields[0], 2000 + yy, number(fields[8], 2, 2), number(fields[8], 0, 2));
