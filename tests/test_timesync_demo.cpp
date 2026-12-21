@@ -13,14 +13,24 @@ static std::string rmc(const std::string &body) {
     return "$" + body + suffix;
 }
 static std::string sentence(const std::string &time, const std::string &date) {
+    return rmc("GPRMC," + time + ",A,,,,,,," + date + ",,,S");
+}
+static std::string legacy_sentence(const std::string &time, const std::string &date) {
     return rmc("GPRMC," + time + ",V,,,,,,," + date + ",,,N");
 }
 int main() {
     const auto good = sentence("000000.00", "010125");
-    assert(good == "$GPRMC,000000.00,V,,,,,,,010125,,,N*7A");
+    assert(good == "$GPRMC,000000.00,A,,,,,,,010125,,,S*70");
     auto start = parse_rmc(good);
     assert(start && *start == 1735689600LL);
     assert(parse_rmc(good + "\r\n") == start);
+    const auto legacy = legacy_sentence("000000.00", "010125");
+    assert(legacy == "$GPRMC,000000.00,V,,,,,,,010125,,,N*7A");
+    assert(parse_rmc(legacy) == start);
+    assert(parse_rmc(legacy + "\r\n") == start);
+    assert(parse_sentence(legacy) == start && parse_sentence(legacy, Protocol::RMC) == start);
+    assert(!parse_sentence(legacy, Protocol::ZDA));
+    assert(parse_rmc("$GPRMC,232450.00,A,,,,,,,030125,,,S*70") == 1735946690LL);
     assert(parse_rmc(sentence("000000.00", "010100")) == 946684800LL);
     assert(parse_rmc(sentence("235959.00", "311299")) == 4102444799LL);
     assert(parse_rmc(sentence("235959.00", "290224")) == 1709251199LL);
@@ -32,21 +42,29 @@ int main() {
     for (const auto &time : {"240000.00", "236000.00", "235960.00", "000000.01", "000000.0", "000000.000", "a00000.00", "00000a.00", "000000x00"})
         assert(!parse_rmc(sentence(time, "010125")));
     assert(!parse_rmc(rmc("GPZDA,000000.00,01,01,2025,00,00")));
+    assert(!parse_rmc(rmc("GNRMC,000000.00,A,,,,,,,010125,,,S")));
     assert(!parse_rmc(rmc("GNRMC,000000.00,V,,,,,,,010125,,,N")));
-    // Exhaustively mutate each non-time/date field in the defined 12-field order.
-    const std::array<std::string, 12> fields{{"000000.00", "V", "", "", "", "", "", "", "010125", "", "", "N"}};
-    const std::array<std::string, 12> wrong{{"", "A", "4916.45", "N", "12311.12", "W", "0.0", "0.0", "", "0.0", "E", "A"}};
-    for (size_t change = 0; change < fields.size(); ++change) {
-        auto changed = fields;
-        changed[change] = wrong[change];
-        std::string body = "GPRMC";
-        for (const auto &field : changed) body += "," + field;
-        assert(!parse_rmc(rmc(body)));
+    // Exhaustively mutate each non-time/date field for both A/S and legacy V/N contracts.
+    for (const auto &pair : std::array<std::array<std::string, 4>, 2>{{
+             {"A", "S", "V", "A"},
+             {"V", "N", "A", "A"},
+         }}) {
+        const std::array<std::string, 12> fields{{"000000.00", pair[0], "", "", "", "", "", "", "010125", "", "", pair[1]}};
+        const std::array<std::string, 12> wrong{{"", pair[2], "4916.45", "N", "12311.12", "W", "0.0", "0.0", "", "0.0", "E", pair[3]}};
+        for (size_t change = 0; change < fields.size(); ++change) {
+            auto changed = fields;
+            changed[change] = wrong[change];
+            std::string body = "GPRMC";
+            for (const auto &field : changed) body += "," + field;
+            assert(!parse_rmc(rmc(body)));
+        }
     }
-    assert(!parse_rmc(rmc("GPRMC,000000.00,V,,,,,,010125,,,N"))); // missing empty course
-    assert(!parse_rmc(rmc("GPRMC,000000.00,V,,,,,,,,010125,,,N"))); // extra empty field
-    assert(!parse_rmc(rmc("GPRMC,000000.00,V,,,,,,,010125,,,N,")));
-    assert(!parse_rmc(rmc("GPRMC,000000.00,V,,,,,,,010125,,N,"))); // shifted mode
+    assert(!parse_rmc(rmc("GPRMC,000000.00,A,,,,,,,010125,,,N"))); // mixed status/mode
+    assert(!parse_rmc(rmc("GPRMC,000000.00,V,,,,,,,010125,,,S"))); // mixed status/mode
+    assert(!parse_rmc(rmc("GPRMC,000000.00,A,,,,,,010125,,,S"))); // missing empty course
+    assert(!parse_rmc(rmc("GPRMC,000000.00,A,,,,,,,,010125,,,S"))); // extra empty field
+    assert(!parse_rmc(rmc("GPRMC,000000.00,A,,,,,,,010125,,,S,")));
+    assert(!parse_rmc(rmc("GPRMC,000000.00,A,,,,,,,010125,,S,"))); // shifted mode
     assert(!parse_rmc(good.substr(1)));
     assert(!parse_rmc(good.substr(0, good.size() - 1)));
     auto bad_checksum = good; bad_checksum.back() = bad_checksum.back() == '0' ? '1' : '0';
