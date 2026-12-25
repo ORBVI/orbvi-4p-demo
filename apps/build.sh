@@ -20,4 +20,4 @@ mkdir -p dist/licenses
 cp apps/sensor/rosbag/LICENSE dist/licenses/Apache-2.0-rosbag-writer.txt
 cp apps/sensor/rosbag/SOURCE.md dist/licenses/rosbag-writer-SOURCE.md
 apps/camera/build.sh
-(cd dist && sha256sum VERSION sync_time.sh wifi_example.sh cam_demo mosaic_rtsp_demo sensor_demo imu_reader_demo serial_port_demo timesync_demo bin/timesync_demo bin/cam_demo bin/cam_group bin/mosaic_rtsp_demo bin/sensor_demo bin/imu_reader_demo bin/serial_port_demo config/sensor_config.yaml licenses/Apache-2.0-rosbag-writer.txt licenses/rosbag-writer-SOURCE.md > manifest.sha256)
+(cd dist && sha256sum VERSION sync_time.sh wifi_example.sh cam_demo mosaic_rtsp_demo uvc_demo sensor_demo imu_reader_demo serial_port_demo timesync_demo bin/timesync_demo bin/cam_demo bin/cam_group bin/mosaic_rtsp_demo bin/uvc_demo bin/sensor_demo bin/imu_reader_demo bin/serial_port_demo config/sensor_config.yaml licenses/Apache-2.0-rosbag-writer.txt licenses/rosbag-writer-SOURCE.md > manifest.sha256)

@@ -35,3 +35,14 @@ install -m 0755 apps/launchers/cam_demo dist/cam_demo
   -static-libstdc++ -static-libgcc \
   -Wl,-rpath,/usr/hobot/lib -Wl,--enable-new-dtags -no-pie -o dist/bin/mosaic_rtsp_demo
 install -m 0755 apps/launchers/mosaic_rtsp_demo dist/mosaic_rtsp_demo
+"$compiler" -std=c++17 -O2 -Wall -Wextra -Werror -pthread \
+  -Iapps/camera -Inv12 -I"$sdk/include" \
+  apps/camera/uvc_main.cpp apps/camera/uvc_options.cpp apps/camera/x5us_socket.cpp \
+  apps/camera/mjpeg_encoder_bsp.cpp apps/camera/mosaic_nv12.cpp apps/camera/nv12_copy.cpp \
+  nv12/frame_set.cpp nv12/x5_camera.cpp src/sensor_timing.cpp \
+  -L"$sdk/lib" -L"$(dirname "$sdk")/lib" -L"$syslib" \
+  -Wl,-rpath-link,"$sdk/lib" -Wl,-rpath-link,"$(dirname "$sdk")/lib" -Wl,-rpath-link,"$syslib" \
+  -lcam -lvpf -lhbmem -lmultimedia -lalog -ldl -lrt -lpthread \
+  -static-libstdc++ -static-libgcc \
+  -Wl,-rpath,/usr/hobot/lib -Wl,--enable-new-dtags -no-pie -o dist/bin/uvc_demo
+install -m 0755 apps/launchers/uvc_demo dist/uvc_demo

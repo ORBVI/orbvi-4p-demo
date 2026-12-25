@@ -44,3 +44,13 @@ $cxx $flags -Iapps/camera tests/test_frame_metadata.cpp -o .build/test-frame-met
 # Camera-only regression: fake media-kit registration/MP4 startup.
 $cxx $flags -Iapps/camera -Itests/stubs tests/test_rtsp_recorder.cpp apps/camera/rtsp_server.cpp -pthread -o .build/test-rtsp-recorder
 .build/test-rtsp-recorder
+
+if LC_ALL=C grep -q "$(printf '\r')" apps/launchers/uvc_demo; then
+  echo 'uvc_demo launcher must use LF line endings' >&2
+  exit 1
+fi
+sh -n apps/launchers/uvc_demo
+$cxx $flags -Iapps/camera tests/test_uvc_options.cpp apps/camera/uvc_options.cpp -o .build/test-uvc-options
+.build/test-uvc-options
+$cxx $flags -Iapps/camera tests/test_x5us_socket.cpp apps/camera/x5us_socket.cpp -pthread -o .build/test-x5us-socket
+.build/test-x5us-socket

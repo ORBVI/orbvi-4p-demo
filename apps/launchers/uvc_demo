@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export LD_LIBRARY_PATH="/usr/hobot/lib:/usr/hobot/lib/sensor${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$root/bin/uvc_demo" "$@"

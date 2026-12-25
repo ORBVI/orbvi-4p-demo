@@ -25,6 +25,7 @@ is selected indirectly by `hbn_camera_create("sc132gs")`.
 ```sh
 ./cam_demo
 ./mosaic_rtsp_demo --diagnostics
+./uvc_demo --diagnostics
 ./imu_reader_demo
 ./serial_port_demo --port /dev/ttyS1 --mode txrx
 ./sensor_demo
@@ -33,6 +34,8 @@ is selected indirectly by `hbn_camera_create("sc132gs")`.
 ```
 
 `mosaic_rtsp_demo` independently captures four NV12 camera frames, matches timestamps within a configurable window, rotates each portrait frame clockwise into a 2x2 2560x2176 NV12 canvas (camera0/camera1 above camera2/camera3), and publishes one H.264 RTSP stream at `rtsp://<board-ip>:558/live/PRR`. It uses the board BSP encoder and ZLMediaKit, without the Hessian binary libraries. The default grouping window is 40 ms for free-running visual preview, **not** a 1 ms sync guarantee. Use `--max-skew-ns` to tighten it. The BSP ZLMediaKit path contains an application component (`/live/PRR`), unlike Hessian's `/PRR`. Do not run it concurrently with `cam_demo`, `sensor_demo`, or the production camera pipeline. The 2560x2176 encoder throughput, latency, orientation and four-camera stability still require board acceptance. The mosaic path uses three reusable NV12 buffers and a dedicated encode/RTSP worker. Inspired by the production UVC pipeline's per-camera transformation, four portrait tiles are rotated concurrently by the caller plus three persistent CPU workers; `--serial-compose` falls back to the original sequential CPU implementation for A/B comparison. A single pending frame is kept, replacing an older pending frame (never the encoder's in-flight buffer); when encoding is slower than composition, recently redundant groups can be discarded *before* the costly rotation. The SDK camera leases are held until all four tile workers complete. **This does not use UVC's Nano2D/DMA/JPEG path**: the production implementation warns that direct full-size NV12 Nano2D rotation may hang X5, so we do not enable it without separate board validation. `--diagnostics` prints measured `actual_fps`, cumulative `dropped_queue`, `dropped_precompose`, `compose_avg_ms` and `encode_push_avg_ms` every ~2 seconds and at exit. The encode/RTSP metric includes input-buffer copy and codec wait; compare the same scene, FPS, bitrate and RTSP client before claiming improvement. Lower queue latency can increase frame drops without increasing encode throughput.
+
+`uvc_demo` captures the same four GPIO417-triggered 30 Hz NV12 camera frames (1 ms sync window), composes a 2560x2176 2x2 mosaic, encodes MJPEG via X5 hardware VENC (`--quality 1..100`, default 75), and streams `X5US` v1 frames to `/run/x5-usb-gadget/fisheye.sock` for the BSP `uvc-gadget` service.
 
 `cam_demo` publishes four H.264 streams at ports 554 through 557 and path
 `/live/PRR` by default. ZLMediaKit RTSP paths must contain both an application
